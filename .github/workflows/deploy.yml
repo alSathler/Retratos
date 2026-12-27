@@ -36,6 +36,12 @@ jobs:
             - name: Build
               run: npm run build
 
+            - name: Publish explorer journal
+              run: |
+                  cp diario-do-explorador_novo.html dist/index.html
+                  mkdir -p dist/countries/web
+                  cp countries/web/*.svg dist/countries/web/
+
             - name: Upload artifact
               uses: actions/upload-pages-artifact@v3
               with:
