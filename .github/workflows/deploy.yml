@@ -40,6 +40,8 @@ jobs:
               run: |
                   node scripts/build-explorer-journal.mjs
                   cp wind-rose.png dist/wind-rose.png
+                  mkdir -p dist/assets/fonts
+                  cp assets/fonts/Quetine.ttf dist/assets/fonts/Quetine.ttf
                   mkdir -p dist/assets/Stamps/countries/web
                   cp assets/Stamps/countries/web/*.svg dist/assets/Stamps/countries/web/
 

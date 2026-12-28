@@ -427,6 +427,7 @@ function route(){const h=location.hash.slice(1),i=E.findIndex(e=>'entrada-'+e.id
 setHash('#inicio');addEventListener('hashchange',route);
 </script>
 <style>
+@font-face{font-family:Quetine;src:url('assets/fonts/Quetine.ttf') format('truetype');font-display:swap}
 .pp{position:fixed;inset:0;z-index:30;display:none;place-content:center;justify-items:center;gap:18px;background:#0a1925ee;overflow:hidden}
 .pp.on{display:grid}
 .pp-book{--w:min(340px,82vw,52vh);position:relative;width:var(--w);height:calc(var(--w)*1.42);transition:transform .8s}
@@ -492,6 +493,9 @@ setHash('#inicio');addEventListener('hashchange',route);
 .pp-p>u{transform:rotateY(180deg);display:grid;place-content:center;font:italic 15px var(--d);color:#16263f;text-align:center}
 .pp-tudo{position:absolute;top:0;width:400%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6%;font-style:normal;color:#16263f}
 .pp-tudo .pp-mapa{width:96%}
+.pp-tudo .pp-t,.pp-tudo .pp-count{visibility:hidden;opacity:0;transition:opacity .25s}
+.pp-papel.map-open .pp-tudo .pp-t,.pp-papel.map-open .pp-tudo .pp-count{visibility:visible;opacity:1}
+.pp-count{font:400 clamp(18px,3vw,30px)/1 Quetine,var(--d);color:#16335c}
 .pp-folha>.pp-p1{width:25%;left:25%}.pp-p2{left:100%;transform-origin:left}.pp-p0{left:-100%;transform-origin:right}.pp-p3{left:100%;transform-origin:left}
 .pp-papel.dobrado .pp-p0{transform:translateZ(1px) rotateY(180deg)}
 .pp-papel.dobrado .pp-p3{transform:translateZ(1px) rotateY(-180deg)}
@@ -554,8 +558,9 @@ function montar(){
    });
   });
   const titulo=L?'Where I have been':'Por onde andei';
-  const tudo=`<b class="pp-t">${titulo}</b><svg class="pp-mapa" viewBox="0 20 600 260">${formas}</svg>`;
-  const painel=(n,filhos='')=>`<div class="pp-p pp-p${n}"><i><div class="pp-tudo" style="left:${-100*n}%">${tudo}</div></i><u>${titulo}</u>${filhos}</div>`;
+  const totalPaises=195,contador=String(paises.size).padStart(2,'0')+'/'+totalPaises;
+  const tudo=`<b class="pp-t">${titulo}</b><svg class="pp-mapa" viewBox="0 20 600 260">${formas}</svg><span class="pp-count" aria-label="${paises.size} ${L?'countries visited':'países visitados'} ${L?'out of':'de'} ${totalPaises}">${contador}</span>`;
+  const painel=(n,filhos='')=>`<div class="pp-p pp-p${n}"><i><div class="pp-tudo" style="left:${-100*n}%">${tudo}</div></i><u aria-hidden="true"></u>${filhos}</div>`;
   papel=document.createElement('div');papel.className='pp-papel dobrado';
   // ordem das dobras: abas de fora, depois o meio
   papel.innerHTML=`<div class="pp-folha">${painel(1,painel(0)+painel(2,painel(3)))}</div>`;
@@ -585,13 +590,13 @@ async function ir(n,eu){
    movendo=true;
    const frente=n>k,novo=k+(frente?1:-1),i=frente?k:k-1,f=F[i];
    if(k===mapaK){ // dobra e guarda o mapa antes de virar
-    p.style.setProperty('--lado',frente?-1:1);p.classList.add('dobrado');await espera(1100)}
+    p.classList.remove('map-open');p.style.setProperty('--lado',frente?-1:1);p.classList.add('dobrado');await espera(1100)}
    if(novo===mapaK){ // o mapa dobrado já está na folha que vai aparecer
     p.style.setProperty('--lado',frente?1:-1);p.classList.add('dobrado');p.classList.remove('guardado');p.style.display='block'}
    if(p!==papel)return;
    k=novo;f.style.zIndex=100;f.classList.toggle('virada',k>i);B.classList.toggle('aberto',k>0);
    await espera(900);if(p!==papel)return;f.style.zIndex=k>i?i+1:F.length-i;
-   if(k===mapaK){p.classList.remove('dobrado');await espera(1100)}else p.style.display='none';
+   if(k===mapaK){p.classList.remove('dobrado');await espera(1100);if(P.classList.contains('on')&&k===mapaK)p.classList.add('map-open')}else p.style.display='none';
    movendo=false}
   if(eu===vez&&k>0)await carimbar(eu)}
 async function abrir(){
