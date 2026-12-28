@@ -430,7 +430,8 @@ setHash('#inicio');addEventListener('hashchange',route);
 .pp{position:fixed;inset:0;z-index:30;display:none;place-content:center;justify-items:center;gap:18px;background:#0a1925ee;overflow:hidden}
 .pp.on{display:grid}
 .pp-book{--w:min(340px,82vw,52vh);position:relative;width:var(--w);height:calc(var(--w)*1.42);transition:transform .8s}
-@media(min-width:760px){.pp-book.aberto{transform:translateX(50%)}}
+.pp-book.aberto{transform:translateX(50%)}
+@media(max-width:759px){.pp-book{--w:min(340px,46vw,52vh)}.pp .pp-s small{font-size:10px}.pp .pp-t{font-size:16px}.pp .pp-dono{font-size:10px}}
 .pp-leaf{position:absolute;inset:0;transform-origin:left;transform-style:preserve-3d;transform:perspective(1800px) rotateY(0);transition:transform .9s cubic-bezier(.4,0,.2,1);cursor:pointer}
 .pp-leaf.virada{transform:perspective(1800px) rotateY(-180deg)}
 .pp-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:4px 14px 14px 4px;background:#f6f3e6 repeating-linear-gradient(115deg,transparent 0 11px,#16263f0a 11px 12px);color:#16263f;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:20px;text-align:center;font-family:var(--d);box-shadow:inset 8px 0 18px -14px #000}
@@ -440,7 +441,7 @@ setHash('#inicio');addEventListener('hashchange',route);
 .pp-face.capa svg{display:block;width:100%;height:100%;flex:none}
 .pp-face.capa{padding:0;background:#031c3a;border-radius:4px 4.4% 4.4% 4px/4px 3.1% 3.1% 4px;overflow:hidden;box-shadow:inset 14px 0 14px -10px #000a,0 24px 50px -20px #000}
 .capa svg{width:100%;height:100%;display:block}
-.pp-s{transform:translate(var(--dx),var(--dy))}.pp-s img{rotate:var(--angle);width:calc(min(340px,82vw,52vh)*.30);aspect-ratio:1;object-fit:contain;opacity:0;display:block;margin:auto}
+.pp-s{transform:translate(var(--dx),var(--dy))}.pp-s img{rotate:var(--angle);width:calc(var(--w)*.30);aspect-ratio:1;object-fit:contain;opacity:0;display:block;margin:auto}
 .pp-s small{display:block;font:italic 16px var(--d);opacity:0;transition:opacity .4s}
 .pp-s.ok img{opacity:.85}.pp-s.ok small{opacity:1}
 .pp-mapa{width:calc(100% + 40px);flex:none}
@@ -499,12 +500,6 @@ setHash('#inicio');addEventListener('hashchange',route);
 .pp-papel:not(.dobrado) .pp-p0,.pp-papel:not(.dobrado) .pp-p3{transition-delay:.45s}
 .pp-papel.dobrado .pp-p2{transition-delay:.45s}
 .pp-papel.dobrado .pp-folha{transform:translateX(calc(var(--pw)/8 + var(--lado)*var(--w)/2)) rotate(-90deg) scale(.8)}
-@media(max-width:759px){
-.pp-papel{left:50%}
-.pp-folha{--pw:min(82vh,150vw);--ph:calc(var(--pw)*.62)}
-.pp-papel:not(.dobrado) .pp-folha{transform:translate(calc(var(--pw)/8),calc(var(--pw)/-8)) rotate(90deg)}
-.pp-papel.dobrado .pp-folha{transform:translateX(calc(var(--pw)/8)) scale(.7)}
-.pp-papel.dobrado.guardado .pp-folha{transform:translateX(calc(var(--pw)/8 - 70vw)) scale(.5);opacity:0}}
 .pp-nav{display:flex;gap:10px;z-index:200}
 .pp-nav button{background:#f6f3e6;color:#16263f;border-radius:99px;padding:6px 18px}
 </style>
@@ -533,20 +528,26 @@ function montar(){
  const traco=d3.geoPath(d3.geoEquirectangular().scale(600/(2*Math.PI)).translate([300,170]));
  const formas=mundo.map(f=>`<path d="${traco(f)}"${visitados.has(f.properties.name)?` data-c="${f.properties.name}"`:''}/>`).join('');
  // faces na ordem do passaporte: capa, 0, 1, 4…32, contracapa; carimbos a partir da página 8
-  const largo=innerWidth>=760;
   const faces=[['capa',capa],...[0,1,...Array.from({length:29},(_,i)=>i+4)].map(p=>[`pg pg${p}`,p===1?`<div class="pp-dono">${dados}</div>`:p>=8&&p<30?pags[p-8]||'':'']),['pg pg33','']];
   // o mapa fica guardado na primeira abertura sem carimbos
   const pm=Math.min(30,8+pags.length+(pags.length%2));
-  mapaK=largo?pm/2:faces.findIndex(f=>f[0]===`pg pg${pm}`);
+  mapaK=pm/2;
   const folhas=[];
-  if(largo)for(let i=0;i<faces.length;i+=2)folhas.push([faces[i],faces[i+1]||['','']]);
-  else faces.forEach(f=>folhas.push([f,['','']]));
+  for(let i=0;i<faces.length;i+=2)folhas.push([faces[i],faces[i+1]||['','']]);
   const face=([c,h],extra)=>`<div class="pp-face ${extra}${c}">${h}</div>`;
   B.innerHTML=folhas.map(([a,b])=>`<div class="pp-leaf">${face(a,'')}${face(b,'verso ')}</div>`).join('');
   // Mantém os carimbos das extremidades dentro da folha ao variar a altura.
   B.querySelectorAll('.pp-face.pg').forEach(page=>{
    const stamps=[...page.querySelectorAll('.pp-s')];
+   let previousX=null;
    stamps.forEach((stamp,i)=>{
+    let x=parseFloat(stamp.style.getPropertyValue('--dx'));
+    if(previousX!==null){
+     const magnitude=Math.max(15,Math.min(64,Math.abs(previousX)+(Math.random()*24-12)));
+     x=previousX>0?-magnitude:magnitude;
+     stamp.style.setProperty('--dx',x.toFixed(1)+'%');
+    }
+    previousX=x;
     const offset=parseFloat(stamp.style.getPropertyValue('--dy'));
     if(i===0)stamp.style.setProperty('--dy',Math.abs(offset)+'%');
     else if(i===stamps.length-1)stamp.style.setProperty('--dy',-Math.abs(offset)+'%');
@@ -566,7 +567,7 @@ function montar(){
 async function carimbar(eu){
  const F=folhasDe(),vis=[];
  if(k===mapaK)vis.push(papel);
- if(innerWidth>=760&&F[k-1])vis.push(F[k-1].lastElementChild);
+ if(F[k-1])vis.push(F[k-1].lastElementChild);
  if(F[k])vis.push(F[k].firstElementChild);
  for(const s of vis.flatMap(p=>[...p.querySelectorAll('.pp-s:not(.ok)')])){
   if(eu!==vez)return;s.classList.add('ok');
@@ -584,8 +585,7 @@ async function ir(n,eu){
    movendo=true;
    const frente=n>k,novo=k+(frente?1:-1),i=frente?k:k-1,f=F[i];
    if(k===mapaK){ // dobra e guarda o mapa antes de virar
-    p.style.setProperty('--lado',frente?-1:1);p.classList.add('dobrado');await espera(1100);
-    if(innerWidth<760){p.classList.add('guardado');await espera(500)}}
+    p.style.setProperty('--lado',frente?-1:1);p.classList.add('dobrado');await espera(1100)}
    if(novo===mapaK){ // o mapa dobrado já está na folha que vai aparecer
     p.style.setProperty('--lado',frente?1:-1);p.classList.add('dobrado');p.classList.remove('guardado');p.style.display='block'}
    if(p!==papel)return;
