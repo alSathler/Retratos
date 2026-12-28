@@ -12,6 +12,8 @@ import subprocess
 import sys
 import threading
 import tkinter as tk
+import tkinter.font as tkfont
+import unicodedata
 import urllib.parse
 import urllib.request
 from datetime import datetime
@@ -38,6 +40,17 @@ MONTHS_PT = (
     "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
 )
 
+# Paleta "atlas": azul-marinho, papel frio e verde-mar.
+INK = "#132A3E"
+PAGE = "#E9EFF2"
+CARD = "#FFFFFF"
+LINE = "#C3D0D8"
+MUTED = "#566B7C"
+SEA = "#0F6E74"
+SEA_DARK = "#0A5358"
+TABLE = "#0E1F2E"  # "mesa de luz" atrás da foto
+TABLE_TEXT = "#A9BCCB"
+
 if register_heif_opener:
     register_heif_opener()
 
@@ -47,6 +60,9 @@ def quoted(value: str) -> str:
 
 
 def slugify(value: str) -> str:
+    # Separa os acentos das letras e os descarta: "França" -> "franca".
+    value = unicodedata.normalize("NFKD", value)
+    value = "".join(char for char in value if not unicodedata.combining(char))
     value = value.lower().strip()
     value = re.sub(r"[^a-z0-9]+", "-", value)
     return value.strip("-")
@@ -90,13 +106,27 @@ def read_photo_metadata(path: Path) -> dict[str, str]:
 
 class Publisher(tk.Tk):
     def __init__(self):
+        if sys.platform == "win32":  # texto nítido em telas com escala acima de 100%
+            try:
+                import ctypes
+                ctypes.windll.shcore.SetProcessDpiAwareness(1)
+            except (AttributeError, OSError):
+                pass
         super().__init__()
         self.title("Adicionar foto ao diário do explorador")
-        self.minsize(790, 820)
+        self.scale = max(1.0, self.winfo_fpixels("1i") / 96)
+        width = min(self._px(1120), self.winfo_screenwidth() - 40)
+        height = min(self._px(780), self.winfo_screenheight() - 90)
+        self.geometry(f"{width}x{height}")
+        self.minsize(min(self._px(960), width), min(self._px(700), height))
+        self.configure(background=PAGE)
+        self.source_image = None
         self.source: Path | None = None
         self.preview_image = None
         self.last_entry_paths: list[Path] = []
-        self.vars = {name: tk.StringVar() for name in ("title", "title_en", "slug", "date", "country", "country_en", "latitude", "longitude", "alt", "alt_en")}
+        self.vars = {name: tk.StringVar() for name in ("title", "title_en", "slug", "date", "country", "country_en", "latitude", "longitude", "alt", "alt_en", "stamp")}
+        self._auto_slug = ""
+        self.vars["title"].trace_add("write", self._sync_slug_from_title)
         self.date_day = tk.StringVar()
         self.date_month = tk.StringVar()
         self.date_year = tk.StringVar()
@@ -105,58 +135,174 @@ class Publisher(tk.Tk):
         self.status = tk.StringVar(value="Escolha uma foto para começar.")
         self._build()
 
+    def _sync_slug_from_title(self, *_):
+        # Acompanha o título, a menos que o endereço tenha sido editado à mão.
+        if self.vars["slug"].get() in ("", self._auto_slug):
+            self._auto_slug = slugify(self.vars["title"].get())
+            self.vars["slug"].set(self._auto_slug)
+
+    def _px(self, value: int) -> int:
+        return round(value * self.scale)
+
+    def _style(self):
+        families = set(tkfont.families(self))
+        pick = lambda *names: next((n for n in names if n in families), "TkDefaultFont")
+        body = pick("Segoe UI", "Helvetica Neue", "DejaVu Sans")
+        display = pick("Georgia", "DejaVu Serif")
+        self.font_body = (body, 10)
+        self.font_bold = (body, 10, "bold")
+        self.font_title = (display, 17)
+
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure(".", font=self.font_body, background=PAGE, foreground=INK)
+        style.configure("Muted.TLabel", foreground=MUTED)
+        style.configure("Section.TLabel", font=(display, 12))
+        style.configure("Header.TFrame", background=INK)
+        style.configure("Header.TLabel", background=INK, foreground="#FFFFFF", font=self.font_title)
+        style.configure("HeaderSub.TLabel", background=INK, foreground=TABLE_TEXT)
+
+        for name in ("TEntry", "TSpinbox", "TCombobox"):
+            style.configure(name, fieldbackground=CARD, bordercolor=LINE, lightcolor=LINE, darkcolor=LINE,
+                            padding=self._px(5), arrowcolor=INK, arrowsize=self._px(12))
+            style.map(name, bordercolor=[("focus", SEA)], lightcolor=[("focus", SEA)],
+                      fieldbackground=[("readonly", CARD)],
+                      selectbackground=[("readonly", CARD)], selectforeground=[("readonly", INK)])
+
+        pad = (self._px(14), self._px(7))
+        style.configure("TButton", padding=pad, background=CARD, bordercolor=LINE, lightcolor=CARD, darkcolor=CARD, focuscolor=SEA)
+        style.map("TButton", background=[("disabled", PAGE), ("active", "#DCE6EB")],
+                  foreground=[("disabled", "#8A9BA8")], lightcolor=[("disabled", PAGE)], darkcolor=[("disabled", PAGE)])
+        style.configure("Primary.TButton", font=self.font_bold, foreground="#FFFFFF", background=SEA,
+                        bordercolor=SEA, lightcolor=SEA, darkcolor=SEA, focuscolor="#FFFFFF")
+        style.map("Primary.TButton", background=[("active", SEA_DARK)], lightcolor=[("active", SEA_DARK)], darkcolor=[("active", SEA_DARK)])
+        style.configure("TCheckbutton", focuscolor=SEA)
+        style.map("TCheckbutton", background=[("active", PAGE)], indicatorbackground=[("selected", SEA)], indicatorforeground=[("selected", "#FFFFFF")])
+
+    def _text_box(self, parent, height: int) -> tk.Text:
+        box = tk.Text(parent, height=height, width=30, wrap="word", font=self.font_body, undo=True,
+                      background=CARD, foreground=INK, insertbackground=INK, relief="flat",
+                      padx=self._px(7), pady=self._px(6), highlightthickness=1,
+                      highlightbackground=LINE, highlightcolor=SEA)
+        # Tab passa para o próximo campo em vez de inserir tabulação.
+        box.bind("<Tab>", lambda e: (e.widget.tk_focusNext().focus_set(), "break")[1])
+        return box
+
     def _build(self):
-        outer = ttk.Frame(self, padding=18)
-        outer.grid(sticky="nsew")
+        self._style()
+        px = self._px
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(0, weight=1)
-        outer.columnconfigure(1, weight=1)
-        outer.rowconfigure(1, weight=1)
+        self.rowconfigure(1, weight=1)
 
-        ttk.Button(outer, text="Escolher foto…", command=self.choose).grid(row=0, column=0, sticky="w")
-        self.file_label = ttk.Label(outer, text="Nenhum arquivo selecionado")
-        self.file_label.grid(row=0, column=1, sticky="w", padx=(14, 0))
-        self.preview = ttk.Label(outer, text="A prévia aparecerá aqui", anchor="center")
-        self.preview.grid(row=1, column=0, sticky="nsew", pady=(16, 0), padx=(0, 18))
+        header = ttk.Frame(self, style="Header.TFrame", padding=(px(20), px(12)))
+        header.grid(row=0, column=0, sticky="ew")
+        ttk.Label(header, text="Diário do explorador", style="Header.TLabel").pack(side="left")
+        ttk.Label(header, text="Nova foto", style="HeaderSub.TLabel").pack(side="left", padx=(px(14), 0), pady=(px(6), 0))
 
-        form = ttk.Frame(outer)
-        form.grid(row=1, column=1, sticky="nsew", pady=(16, 0))
-        form.columnconfigure(1, weight=1)
-        fields = [("Título (PT-BR)", "title"), ("Título (inglês)", "title_en"), ("Slug / endereço", "slug"), ("Data", "date"), ("País (PT-BR)", "country"), ("País (inglês)", "country_en"), ("Latitude", "latitude"), ("Longitude", "longitude"), ("Descrição da imagem (PT-BR)", "alt"), ("Descrição da imagem (inglês)", "alt_en")]
-        for row, (label, key) in enumerate(fields):
-            ttk.Label(form, text=label).grid(row=row, column=0, sticky="w", pady=4)
-            if key == "date":
-                self._build_date_input(form, row)
-            else:
-                ttk.Entry(form, textvariable=self.vars[key], width=42).grid(row=row, column=1, sticky="ew", pady=4)
-        ttk.Button(form, text="Buscar país/cidade pelo GPS", command=self.reverse_geocode).grid(row=len(fields), column=1, sticky="w", pady=(8, 12))
-        ttk.Label(form, text="Comentário").grid(row=len(fields) + 1, column=0, sticky="nw", pady=4)
-        self.comment = tk.Text(form, height=9, width=42, wrap="word")
-        self.comment.grid(row=len(fields) + 1, column=1, sticky="nsew", pady=4)
-        ttk.Label(form, text="Comentário (inglês)").grid(row=len(fields) + 2, column=0, sticky="nw", pady=4)
-        self.comment_en = tk.Text(form, height=7, width=42, wrap="word")
-        self.comment_en.grid(row=len(fields) + 2, column=1, sticky="nsew", pady=4)
-        ttk.Checkbutton(form, text="Criar também arquivo WebP de resolução total", variable=self.include_full).grid(row=len(fields) + 3, column=1, sticky="w", pady=8)
-        actions = ttk.Frame(form)
-        actions.grid(row=len(fields) + 4, column=1, sticky="e", pady=(8, 0))
-        self.github_button = ttk.Button(actions, text="Publicar no GitHub", command=self.publish_to_github, state="disabled")
-        self.github_button.grid(row=0, column=0, padx=(0, 8))
-        ttk.Button(actions, text="Preparar no projeto", command=self.publish).grid(row=0, column=1)
-        ttk.Label(outer, textvariable=self.status, wraplength=730).grid(row=2, column=0, columnspan=2, sticky="w", pady=(15, 0))
+        body = ttk.Frame(self, padding=(px(20), px(16)))
+        body.grid(row=1, column=0, sticky="nsew")
+        body.columnconfigure(0, weight=2, uniform="body")
+        body.columnconfigure(1, weight=3, uniform="body")
+        body.rowconfigure(0, weight=1)
+
+        photo = ttk.Frame(body)
+        photo.grid(row=0, column=0, sticky="nsew", padx=(0, px(20)))
+        photo.columnconfigure(0, weight=1)
+        photo.rowconfigure(0, weight=1)
+        self.preview = tk.Canvas(photo, width=1, height=1, background=TABLE, highlightthickness=0, cursor="hand2")
+        self.preview.grid(row=0, column=0, sticky="nsew")
+        self.preview.bind("<Configure>", lambda _: self._draw_preview())
+        self.preview.bind("<Button-1>", lambda _: self.choose())
+        self.file_label = ttk.Label(photo, text="Nenhum arquivo selecionado", style="Muted.TLabel", width=1)
+        self.file_label.grid(row=1, column=0, sticky="ew", pady=(px(8), px(6)))
+        ttk.Button(photo, text="Escolher foto…", command=self.choose).grid(row=2, column=0, sticky="ew")
+
+        form = ttk.Frame(body)
+        form.grid(row=0, column=1, sticky="nsew")
+        form.columnconfigure((0, 1), weight=1, uniform="lang")
+        row = 0
+
+        def place(widget, column, span=1, **options):
+            gap = (0, px(6)) if column == 0 and span == 1 else ((px(6), 0) if column == 1 else 0)
+            widget.grid(row=row, column=column, columnspan=span, padx=gap, **options)
+
+        def label(text, column, span=1):
+            place(ttk.Label(form, text=text, style="Muted.TLabel"), column, span, sticky="w", pady=(px(8), px(3)))
+
+        def entry(key, column, span=1):
+            place(ttk.Entry(form, textvariable=self.vars[key], width=20, font=self.font_body), column, span, sticky="ew")
+
+        def pair(text_pt, key_pt, text_en, key_en):
+            nonlocal row
+            label(text_pt, 0)
+            label(text_en, 1)
+            row += 1
+            entry(key_pt, 0)
+            entry(key_en, 1)
+            row += 1
+
+        def section(text, top):
+            nonlocal row
+            place(ttk.Label(form, text=text, style="Section.TLabel"), 0, sticky="w", pady=(top, 0))
+            row += 1
+
+        section("Texto", 0)
+        pair("Título", "title", "Título em inglês", "title_en")
+        pair("Descrição da imagem", "alt", "Descrição em inglês", "alt_en")
+
+        label("Comentário", 0)
+        label("Comentário em inglês", 1)
+        row += 1
+        self.comment = self._text_box(form, 3)
+        self.comment_en = self._text_box(form, 3)
+        place(self.comment, 0, sticky="nsew")
+        place(self.comment_en, 1, sticky="nsew")
+        form.rowconfigure(row, weight=1)
+        row += 1
+
+        section("Lugar e data", px(12))
+        ttk.Button(form, text="Buscar país e cidade pelo GPS", command=self.reverse_geocode).grid(
+            row=row - 1, column=1, sticky="e", pady=(px(12), 0))
+        pair("País", "country", "País em inglês", "country_en")
+        label("Carimbo do país (opcional)", 0, 2)
+        row += 1
+        stamps = sorted(path.name for path in (ROOT / "assets" / "Stamps" / "countries" / "web").glob("*.svg"))
+        place(ttk.Combobox(form, textvariable=self.vars["stamp"], values=stamps, state="readonly"), 0, 2, sticky="ew")
+        row += 1
+        pair("Latitude", "latitude", "Longitude", "longitude")
+        label("Data", 0, 2)
+        row += 1
+        self._build_date_input(form, row)
+        row += 1
+        label("Endereço da página (slug)", 0, 2)
+        row += 1
+        entry("slug", 0)
+        place(ttk.Checkbutton(form, text="Criar também WebP em resolução total", variable=self.include_full), 1, sticky="w")
+
+        footer = ttk.Frame(self, padding=(px(20), 0, px(20), px(14)))
+        footer.grid(row=2, column=0, sticky="ew")
+        footer.columnconfigure(0, weight=1)
+        ttk.Separator(footer).grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, px(12)))
+        status = ttk.Label(footer, textvariable=self.status, style="Muted.TLabel", width=1)
+        status.grid(row=1, column=0, sticky="ew", padx=(0, px(12)))
+        status.bind("<Configure>", lambda e: e.widget.configure(wraplength=e.width))
+        ttk.Button(footer, text="Preparar no projeto", style="Primary.TButton", command=self.publish).grid(row=1, column=1, padx=(0, px(8)))
+        self.github_button = ttk.Button(footer, text="Publicar no GitHub", command=self.publish_to_github, state="disabled")
+        self.github_button.grid(row=1, column=2)
 
     def _build_date_input(self, parent, row: int):
         frame = ttk.Frame(parent)
-        frame.grid(row=row, column=1, sticky="w", pady=4)
+        frame.grid(row=row, column=0, columnspan=2, sticky="w")
         year_limit = datetime.now().year + 1
-        day = ttk.Spinbox(frame, from_=1, to=31, width=4, textvariable=self.date_day)
-        month = ttk.Combobox(frame, values=MONTHS_PT, width=11, textvariable=self.date_month, state="readonly")
-        year = ttk.Spinbox(frame, from_=1900, to=year_limit, width=6, textvariable=self.date_year)
+        day = ttk.Spinbox(frame, from_=1, to=31, width=4, textvariable=self.date_day, font=self.font_body)
+        month = ttk.Combobox(frame, values=MONTHS_PT, width=11, textvariable=self.date_month, state="readonly", font=self.font_body)
+        year = ttk.Spinbox(frame, from_=1900, to=year_limit, width=6, textvariable=self.date_year, font=self.font_body)
         day.grid(row=0, column=0)
-        ttk.Label(frame, text="de").grid(row=0, column=1, padx=4)
+        ttk.Label(frame, text="de").grid(row=0, column=1, padx=self._px(6))
         month.grid(row=0, column=2)
-        ttk.Label(frame, text="de").grid(row=0, column=3, padx=4)
+        ttk.Label(frame, text="de").grid(row=0, column=3, padx=self._px(6))
         year.grid(row=0, column=4)
-        ttk.Button(frame, text="Hoje", command=self._set_today).grid(row=0, column=5, padx=(8, 0))
+        ttk.Button(frame, text="Hoje", command=self._set_today).grid(row=0, column=5, padx=(self._px(10), 0))
         for control in (day, month, year):
             control.bind("<FocusOut>", self._sync_iso_from_date_parts)
             control.bind("<Return>", self._sync_iso_from_date_parts)
@@ -209,7 +355,7 @@ class Publisher(tk.Tk):
                 if value:
                     self.vars[key].set(value)
             stem = self.source.stem.replace("_", " ").replace("-", " ")
-            self.vars["slug"].set(slugify(stem))
+            self.vars["slug"].set("")  # será preenchido a partir do título
             self.vars["title"].set(stem.title())
             self.vars["alt"].set(f"Fotografia: {stem}")
             self._show_preview()
@@ -221,9 +367,23 @@ class Publisher(tk.Tk):
     def _show_preview(self):
         with Image.open(self.source) as source:
             image = ImageOps.exif_transpose(source).convert("RGB")
-            image.thumbnail((340, 500))
-            self.preview_image = ImageTk.PhotoImage(image)
-        self.preview.configure(image=self.preview_image, text="")
+            image.thumbnail((1600, 1600))
+            self.source_image = image
+        self._draw_preview()
+
+    def _draw_preview(self):
+        canvas = self.preview
+        width, height = canvas.winfo_width(), canvas.winfo_height()
+        canvas.delete("all")
+        if self.source_image is None:
+            canvas.create_text(width / 2, height / 2, text="Clique para escolher uma foto",
+                               fill=TABLE_TEXT, font=self.font_body, width=max(width - 30, 1), justify="center")
+            return
+        margin = self._px(14)
+        image = self.source_image.copy()
+        image.thumbnail((max(width - 2 * margin, 1), max(height - 2 * margin, 1)))
+        self.preview_image = ImageTk.PhotoImage(image)
+        canvas.create_image(width / 2, height / 2, image=self.preview_image)
 
     def reverse_geocode(self):
         try:
@@ -244,11 +404,12 @@ class Publisher(tk.Tk):
             city = address.get("city") or address.get("town") or address.get("village") or ""
             self.after(0, lambda: self._apply_place(country, city))
         except Exception as error:
-            self.after(0, lambda: self.status.set(f"Não foi possível consultar o local: {error}"))
+            message = f"Não foi possível consultar o local: {error}"
+            self.after(0, lambda: self.status.set(message))
 
     def _apply_place(self, country: str, city: str):
         if country:
-            self.vars["country"].set(slugify(country))
+            self.vars["country"].set(country)
         if city and not self.vars["title"].get().strip():
             self.vars["title"].set(city)
         self.status.set(f"Sugestão encontrada: {city + ', ' if city else ''}{country}. Você pode editar tudo.")
@@ -271,8 +432,8 @@ class Publisher(tk.Tk):
             datetime.strptime(values["date"], "%Y-%m-%d")
             lat = float(values["latitude"]) if values["latitude"] else None
             lon = float(values["longitude"]) if values["longitude"] else None
-            if (lat is None) != (lon is None):
-                raise ValueError("Preencha latitude e longitude juntas, ou deixe ambas vazias.")
+            if lat is None or lon is None:
+                raise ValueError("Preencha latitude e longitude para posicionar a entrada no atlas.")
             self._write_entry(values, lat, lon)
         except Exception as error:
             messagebox.showerror("Não foi possível publicar", str(error))
@@ -301,6 +462,8 @@ class Publisher(tk.Tk):
         comment = self.comment.get("1.0", "end-1c").strip()
         comment_en = self.comment_en.get("1.0", "end-1c").strip()
         markdown = f"---\ntitle: {quoted(values['title'])}\ntitleEn: {quoted(values['title_en'])}\ncountry: {quoted(values['country'])}\ncountryEn: {quoted(values['country_en'])}\ndate: {quoted(values['date'])}\n{coordinates}image: ../../../assets/images/{values['slug']}.webp\n{full_block}alt: {quoted(values['alt'])}\naltEn: {quoted(values['alt_en'])}\n"
+        if values["stamp"]:
+            markdown += f"stamp: {quoted(values['stamp'])}\n"
         if comment_en:
             markdown += f"noteEn: {quoted(comment_en)}\n"
         markdown += "---\n"
@@ -308,6 +471,8 @@ class Publisher(tk.Tk):
             markdown += f"\n{comment}\n"
         entry_path.write_text(markdown, encoding="utf-8")
         self.last_entry_paths = [image_path, entry_path]
+        if values["stamp"]:
+            self.last_entry_paths.append(ROOT / "assets" / "Stamps" / "countries" / "web" / values["stamp"])
         if self.include_full.get():
             self.last_entry_paths.append(full_path)
         self.github_button.state(["!disabled"])

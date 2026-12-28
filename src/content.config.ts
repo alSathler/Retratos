@@ -9,6 +9,7 @@ const panoramas = defineCollection({
             titleEn: z.string().optional(),
             country: z.string(),
             countryEn: z.string().optional(),
+            stamp: z.string().optional(),
             date: z.coerce.date(),
             latitude: z.number().optional(),
             longitude: z.number().optional(),

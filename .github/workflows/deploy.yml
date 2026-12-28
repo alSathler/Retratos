@@ -38,9 +38,9 @@ jobs:
 
             - name: Publish explorer journal
               run: |
-                  cp diario-do-explorador_novo.html dist/index.html
+                  node scripts/build-explorer-journal.mjs
                   mkdir -p dist/countries/web
-                  cp countries/web/*.svg dist/countries/web/
+                  cp assets/Stamps/countries/web/*.svg dist/countries/web/
 
             - name: Upload artifact
               uses: actions/upload-pages-artifact@v3
