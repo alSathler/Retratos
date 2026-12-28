@@ -111,6 +111,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;font:italic 20px var(--d)
 .view.on{opacity:1;visibility:visible}
 .sp{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6vw;max-width:1240px;margin:auto;padding:80px 28px 40px;min-height:100%;align-items:center}
 .photo-wrap{position:sticky;top:80px;align-self:start;justify-self:center;width:min(100%,calc((100svh - 130px)*.75))}.sp .ft{width:100%;aspect-ratio:3/4;overflow:hidden;cursor:zoom-in}.entry-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}.entry-heading h2{flex:1;min-width:0}.country-stamp{flex:none;width:clamp(76px,9vw,125px);height:auto;transform:rotate(var(--stamp-angle));pointer-events:none;opacity:.85}[data-theme=dark] .country-stamp{filter:invert(1)}
+.country-stamp.bate{animation:carimbo-bate .55s ease-in both}@keyframes carimbo-bate{from{opacity:0;scale:2.2}70%{opacity:1;scale:.9}to{opacity:.85;scale:1}}
 .sp .ft img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s var(--e)}
 .sp .ft.z{cursor:zoom-out}.sp .ft.z img{transform:scale(2)}
 .tx{transition:opacity .35s,transform .6s var(--e)}.tx.out{opacity:0;transform:translateY(22px)}
@@ -385,12 +386,24 @@ function fill(i){const e=E[i];open=i;const stamp=$('countryStamp'),countryKey=e.
  $('vM').innerHTML=`<svg class="stamp" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="60" cy="60" r="56" stroke-width="2.5"/><circle cx="60" cy="60" r="38"/></g><path id="arc" d="M60 60m-47 0a47 47 0 1 1 94 0a47 47 0 1 1-94 0" fill="none"/><g fill="currentColor" font-family="IM Fell English,serif"><text font-size="12" letter-spacing="1"><textPath href="#arc" textLength="290">${e.t[L]} ✦ ${e.c[L]} ✦</textPath></text><text x="60" y="58" text-anchor="middle" font-size="15">${e.date.slice(8)}.${e.date.slice(5,7)}</text><text x="60" y="76" text-anchor="middle" font-size="17">${e.date.slice(0,4)}</text></g></svg><div>${e.c[L]}, ${when(e)}<br>${coord(e)}</div>`}
 function morph(from,to,src){if(still)return Promise.resolve();const f=new Image();f.src=src;f.className='fly';document.body.appendChild(f);const k=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});return f.animate([k(from),k(to)],{duration:700,easing:'cubic-bezier(.7,0,.15,1)',fill:'forwards'}).finished.then(()=>setTimeout(()=>f.remove(),60))}
 let origin=null;
+function animateCountryStamp(i){
+ const stamp=$('countryStamp');
+ stamp.classList.remove('bate');
+ if(still||stamp.hidden)return;
+ const play=()=>{
+  if(open!==i||!$('view').classList.contains('on')||!stamp.naturalWidth)return;
+  stamp.classList.remove('bate');
+  void stamp.offsetWidth;
+  stamp.classList.add('bate');
+ };
+ if(stamp.complete)play();else stamp.addEventListener('load',play,{once:true});
+}
 function show(i,from){stopVoyage();lastFocus=document.activeElement;origin=from;fill(i);const v=$('view');v.scrollTop=0;$('tx').classList.add('out');v.classList.add('on');document.body.classList.add('lock');setHash('#entrada-'+E[i].id);
- $('vImg').style.opacity=0;const to=$('ft').getBoundingClientRect();(from?morph(from.getBoundingClientRect(),to,E[i].src):Promise.resolve()).then(()=>{$('vImg').style.opacity=1;$('tx').classList.remove('out');$('close').focus({preventScroll:true})})}
+ $('vImg').style.opacity=0;const to=$('ft').getBoundingClientRect();(from?morph(from.getBoundingClientRect(),to,E[i].src):Promise.resolve()).then(()=>{$('vImg').style.opacity=1;$('tx').classList.remove('out');animateCountryStamp(i);$('close').focus({preventScroll:true})})}
 function hide(){if(open<0)return;const i=open;open=-1;$('view').classList.remove('on');document.body.classList.toggle('lock',atlas);setHash(atlas?'#atlas':'#inicio');
  const tgt=atlas?$('ph'):document.querySelector(`.card[data-i="${i}"] img`);
  if(tgt){if(!atlas){const r=tgt.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)tgt.scrollIntoView({block:'center',behavior:'instant'})}morph($('ft').getBoundingClientRect(),tgt.getBoundingClientRect(),E[i].src)}lastFocus&&lastFocus.focus({preventScroll:true});wakeTick()}
-function step(d){const i=(open+d+N)%N;$('tx').classList.add('out');$('vImg').animate([{opacity:1},{opacity:0,transform:`translateX(${-d*6}%)`}],{duration:still?0:250,fill:'forwards'}).finished.then(a=>{fill(i);a.cancel();$('vImg').animate([{opacity:0,transform:`translateX(${d*6}%)`},{opacity:1,transform:'none'}],{duration:still?0:450,easing:'ease-out'});$('tx').classList.remove('out');setHash('#entrada-'+E[i].id);if(atlas)select(i);else cur=i})}
+function step(d){const i=(open+d+N)%N;$('tx').classList.add('out');$('vImg').animate([{opacity:1},{opacity:0,transform:`translateX(${-d*6}%)`}],{duration:still?0:250,fill:'forwards'}).finished.then(a=>{fill(i);a.cancel();$('vImg').animate([{opacity:0,transform:`translateX(${d*6}%)`},{opacity:1,transform:'none'}],{duration:still?0:450,easing:'ease-out'});$('tx').classList.remove('out');animateCountryStamp(i);setHash('#entrada-'+E[i].id);if(atlas)select(i);else cur=i})}
 
 /* ---------- controles ---------- */
 function labels(){root.lang=L?'en':'pt-BR';document.title=L?'Journal of an Explorer':'Diário do Explorador';for(const[id,k]of[['bDiario','diary'],['h1a','h1a'],['h1b','h1b'],['sub','sub'],['go','go'],['read','read'],['close','close'],['vPrev','prev'],['vNext','next'],['vMap','map']])$(id).textContent=t(k);
