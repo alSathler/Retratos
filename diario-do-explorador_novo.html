@@ -472,15 +472,15 @@ function montar(){
  <g fill="none" stroke="#d9b45a" stroke-width="2.5"><rect x="31" y="371" width="32" height="20"/><circle cx="47" cy="381" r="5"/><path d="M31 381h11M52 381h11"/></g>
  </svg>`;
  const dados=`<b style="font-size:28px;font-weight:400">${L?'Passport of an Explorer':'Passaporte do Explorador'}</b><span>${paises.size} ${L?'countries':'países'}<br>${E.length} ${L?'entries':'relatos'}</span>`;
- const folhas=[['capa',capa,dados]];
+ const folhas=[['capa',capa,innerWidth>=760?dados:'']];
  // mapa-múndi plano: países visitados acendem (Inglaterra, Escócia e Gales = Reino Unido)
  const visitados=new Set([...paises.keys()].map(c=>E.find(e=>e.c[0]===c).c[1]).map(n=>/England|Wales|Scotland/.test(n)?'United Kingdom':n==='Brasil'?'Brazil':n));
  const mundo=topojson.feature(M.lo,M.lo.objects.countries).features.filter(f=>f.properties.name!=='Antarctica');
  const traco=d3.geoPath(d3.geoEquirectangular().scale(600/(2*Math.PI)).translate([300,170]));
  const formas=mundo.map(f=>`<path d="${traco(f)}"${visitados.has(f.properties.name)?` data-c="${f.properties.name}"`:''}/>`).join('');
  const mapa=(x,w,titulo)=>`<b class="pp-t">${titulo}</b><svg class="pp-mapa" viewBox="${x} 20 ${w} 260">${formas}</svg><span></span>`;
- if(innerWidth>=760){if(!(pags.length%2))pags.push('');pags.push(mapa(0,300,L?'Where I have':'Por onde'));pags.push(mapa(300,300,L?'been':'andei'))}else pags.push(mapa(0,600,L?'Where I have been':'Por onde andei'));
- if(innerWidth>=760){for(let i=0;i<pags.length;i+=2)folhas.push(['',pags[i],pags[i+1]||''])}else pags.forEach(p=>folhas.push(['',p,'']));
+ if(innerWidth>=760){if(!(pags.length%2))pags.push('<span></span>');pags.push(mapa(0,300,L?'Where I have':'Por onde'));pags.push(mapa(300,300,L?'been':'andei'))}else pags.push(mapa(0,600,L?'Where I have been':'Por onde andei'));
+ if(innerWidth>=760){for(let i=0;i<pags.length;i+=2)folhas.push(['',pags[i],pags[i+1]||''])}else{pags.unshift(dados);pags.forEach(p=>folhas.push(['',p,'']))}
  let numero=0;
  const numerar=conteudo=>conteudo?`${conteudo}<span class="pp-page-number">${++numero}</span>`:'';
  B.innerHTML=folhas.map(([c,a,b])=>`<div class="pp-leaf"><div class="pp-face ${c}">${c==='capa'?a:numerar(a)}</div><div class="pp-face verso">${numerar(b)}</div></div>`).join('');
@@ -515,41 +515,5 @@ botao.onclick=abrir;$('ppFechar').onclick=fechar;
 $('ppAnt').onclick=()=>ir(k-1,++vez);$('ppProx').onclick=()=>ir(k+1,++vez);
 addEventListener('keydown',e=>{if(!P.classList.contains('on'))return;const a={Escape:fechar,ArrowLeft:()=>$('ppAnt').click(),ArrowRight:()=>$('ppProx').click()}[e.key];if(a){e.stopImmediatePropagation();a()}},true)}
 </script>
-<style>
-.mm{position:fixed;inset:0;z-index:30;display:none;place-content:center;justify-items:center;gap:14px;padding:16px;background:#0a1925f7;color:#ece5cb;text-align:center}
-.mm.on{display:grid}
-.mm h2{margin:0;font:400 clamp(28px,5vw,48px)/1 var(--d)}.mm p{margin:0;min-height:1.6em}
-.mm svg{width:min(1100px,94vw);max-height:68vh;height:auto}
-.mm path{fill:#28404a;stroke:#0a1925;stroke-width:.6;transition:fill .6s,filter .6s}
-.mm path.luz{fill:#ffc414;filter:drop-shadow(0 0 6px #ffc414)}
-.mm button{background:#f6f3e6;color:#16263f;border-radius:99px;padding:6px 18px}
-</style>
-<div class="mm" id="mm" role="dialog" aria-modal="true" aria-labelledby="mmT"><h2 id="mmT"></h2><svg id="mmS" viewBox="0 0 960 480" role="img"></svg><p id="mmP" aria-live="polite"></p><button id="mmF"></button></div>
-<script>
-{const P=$('mm'),botao=document.createElement('button');let vez=0,antes=false;
-$('bAtlas').after(botao);
-const nomes=()=>{botao.textContent=L?'Map':'Mapa'};nomes();$('bLang').addEventListener('click',nomes);
-const reino={England:'United Kingdom',Scotland:'United Kingdom',Wales:'United Kingdom','Northern Ireland':'United Kingdom'};
-function abrir(){
- const pais=topojson.feature(M.lo,M.lo.objects.countries).features.filter(f=>f.properties.name!=='Antarctica');
- const proj=d3.geoNaturalEarth1().fitSize([960,480],{type:'FeatureCollection',features:pais}),d=d3.geoPath(proj);
- $('mmS').innerHTML=pais.map(f=>`<path d="${d(f)}" data-n="${f.properties.name}"/>`).join('');
- $('mmT').textContent=L?'Where I have been':'Por onde já passei';$('mmF').textContent=L?'Close':'Fechar';$('mmP').textContent='';
- antes=document.body.classList.contains('lock');P.classList.add('on');document.body.classList.add('lock');$('mmF').focus();acender(++vez)}
-async function acender(eu){
- const visitas=new Map();
- [...E].sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{const n=reino[e.c[1]]||e.c[1];if(!visitas.has(n))visitas.set(n,new Set());visitas.get(n).add(e.c[L])});
- let total=0;
- for(const [n,quais] of visitas){
-  await new Promise(r=>setTimeout(r,still?0:700));if(eu!==vez)return;
-  const alvo=$('mmS').querySelector(`[data-n="${n}"]`);if(!alvo){console.warn('País sem contorno no mapa:',n);continue}
-  alvo.classList.add('luz');alvo.parentNode.appendChild(alvo);total+=quais.size;
-  $('mmP').textContent=[...quais].join(', ')}
- $('mmP').textContent=total+(L?' countries so far':' países até agora')}
-function fechar(){vez++;P.classList.remove('on');document.body.classList.toggle('lock',antes);botao.focus()}
-botao.onclick=abrir;$('mmF').onclick=fechar;
-addEventListener('keydown',e=>{if(!P.classList.contains('on'))return;if(e.key==='Escape')fechar();if(e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ')e.stopImmediatePropagation()},true)}
-</script>
-
 </body>
 </html>
