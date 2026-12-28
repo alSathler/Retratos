@@ -19,8 +19,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 </head>
 <body>
 <style>
-.bar{position:fixed;z-index:20;top:14px;right:14px;display:flex;gap:2px;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:99px;box-shadow:0 8px 24px -12px #0006}
-.bar button{padding:5px 14px;border-radius:99px;font-weight:500;font-size:15px;transition:background .3s,color .3s}
+.bar{position:fixed;z-index:20;top:14px;right:14px;display:flex;max-width:calc(100vw - 28px);overflow-x:auto;gap:2px;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:99px;box-shadow:0 8px 24px -12px #0006}
+.bar button{flex:none;padding:5px 14px;border-radius:99px;font-weight:500;font-size:15px;transition:background .3s,color .3s}
 .bar button:hover{color:var(--mag)}.bar button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .bar i{width:1px;background:var(--line);margin:6px 4px}
 </style>
@@ -425,5 +425,131 @@ setSpin(!still);idleAt=performance.now()+1500;wakeTick();setTimeout(()=>routeTo(
 function route(){const h=location.hash.slice(1),i=E.findIndex(e=>'entrada-'+e.id===h);if(i>=0)show(i);else if(h==='atlas'){document.body.classList.add('livre');setAtlas(true,false)}}
 setHash('#inicio');addEventListener('hashchange',route);
 </script>
+<style>
+.pp{position:fixed;inset:0;z-index:30;display:none;place-content:center;justify-items:center;gap:18px;background:#0a1925ee;overflow:hidden}
+.pp.on{display:grid}
+.pp-book{--w:min(340px,82vw,52vh);position:relative;width:var(--w);height:calc(var(--w)*1.42);transition:transform .8s}
+@media(min-width:760px){.pp-book.aberto{transform:translateX(50%)}}
+.pp-leaf{position:absolute;inset:0;transform-origin:left;transform-style:preserve-3d;transform:perspective(1800px) rotateY(0);transition:transform .9s cubic-bezier(.4,0,.2,1);cursor:pointer}
+.pp-leaf.virada{transform:perspective(1800px) rotateY(-180deg)}
+.pp-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:4px 14px 14px 4px;background:#f6f3e6 repeating-linear-gradient(115deg,transparent 0 11px,#16263f0a 11px 12px);color:#16263f;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:20px;text-align:center;font-family:var(--d);box-shadow:inset 8px 0 18px -14px #000}
+.pp-face.verso{transform:rotateY(180deg);border-radius:14px 4px 4px 14px;box-shadow:inset -8px 0 18px -14px #000}
+.pp-face.capa{background:#16263f;color:#e3bd5c}
+.pp-face.capa{padding:0;background:radial-gradient(130% 100% at 30% 10%,#27406b,#1a2c4f 80%);box-shadow:inset 14px 0 14px -10px #000a,0 24px 50px -20px #000}
+.capa svg{width:100%;height:100%;display:block}
+.pp-s{transform:translate(var(--dx),var(--dy))}.pp-s img{rotate:var(--angle);width:calc(min(340px,82vw,52vh)*.30);aspect-ratio:1;object-fit:contain;opacity:0;display:block;margin:auto}
+.pp-s small{display:block;font:italic 16px var(--d);opacity:0;transition:opacity .4s}
+.pp-s.ok img{opacity:.85}.pp-s.ok small{opacity:1}
+.pp-mapa{width:calc(100% + 40px);flex:none}
+.pp-mapa path{fill:#16263f22;stroke:#16263f66;stroke-width:.4;transition:fill .5s,filter .5s}
+.pp-mapa path.ok{fill:#e0a020;stroke:#16263f;filter:drop-shadow(0 0 3px #ffc414)}
+.pp-mapa path.ok[data-c="Brazil"]{fill:#25834b;filter:drop-shadow(0 0 3px #51c678)}
+.pp-page-number{position:absolute;bottom:8px;right:16px;font:14px var(--s);color:#4d5c70}.pp-face.verso .pp-page-number{right:auto;left:16px}
+.pp-t{font:italic 400 26px var(--d)}
+.pp-nav{display:flex;gap:10px;z-index:200}
+.pp-nav button{background:#f6f3e6;color:#16263f;border-radius:99px;padding:6px 18px}
+</style>
+<div class="pp" id="pp" role="dialog" aria-modal="true" aria-label="Passaporte"><div class="pp-book" id="ppBook"></div>
+<div class="pp-nav"><button id="ppAnt" aria-label="Página anterior">‹</button><button id="ppFechar"></button><button id="ppProx" aria-label="Próxima página">›</button></div></div>
+<script>
+{const P=$('pp'),B=$('ppBook'),botao=document.createElement('button');
+let k=0,vez=0,antes=false;
+$('bAtlas').after(botao);
+const nomes=()=>{botao.textContent=L?'Passport':'Passaporte';$('ppFechar').textContent=L?'Close':'Fechar'};nomes();$('bLang').addEventListener('click',nomes);
+const espera=ms=>new Promise(r=>setTimeout(r,still?0:ms));
+function montar(){
+ // um carimbo por país, com o ano da primeira visita
+ const paises=new Map();
+ [...E].sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{if(!paises.has(e.c[0]))paises.set(e.c[0],e)});
+ const selos=[...paises.values()].filter(e=>e.c[0]!=='Brasil').map(e=>{const f=e.stamp||countryStamps[e.c[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,'-')];
+  return `<div class="pp-s" style="--dx:${(Math.random()*36-18).toFixed(1)}%;--dy:${(Math.random()*12-6).toFixed(1)}px;--angle:${(Math.random()*70-35).toFixed(1)}deg"><img src="assets/Stamps/countries/web/${f}" data-f="${f}" alt="${e.c[L]}"><small>${e.date.slice(0,4)}</small></div>`});
+ const pags=[],totalPags=Math.ceil(selos.length/3);for(let i=0;i<selos.length;){const n=Math.ceil((selos.length-i)/(totalPags-pags.length));pags.push(selos.slice(i,i+n).join(''));i+=n}
+ const estrela=(x,y,r)=>`<path transform="translate(${x} ${y}) scale(${r})" d="M0-10L2.4-3.2H9.5L3.8 1.2 5.9 8.1 0 4-5.9 8.1-3.8 1.2-9.5-3.2H-2.4Z"/>`;
+ const capa=`<svg viewBox="0 0 300 426" fill="#d9b45a" font-family="'Alegreya Sans',system-ui,sans-serif" font-weight="700">
+ <path d="M177 0C85 50 30 145 30 240S70 375 128 426" fill="none" stroke="#d9b45a" stroke-width="3.5"/>
+ <g text-anchor="end"><text x="263" y="46" font-size="19">REPÚBLICA</text><text x="263" y="67" font-size="19">FEDERATIVA DO</text><text x="265" y="104" font-size="43">BRASIL</text><text x="266" y="367" font-size="19">PASSAPORTE</text><text x="266" y="387" font-size="19">MERCOSUL</text></g>
+ ${[[116,203,1.1],[75,248,1.1],[162,247,1.1],[100,286,.8],[117,327,1.1]].map(e=>estrela(...e)).join('')}
+ <g fill="none" stroke="#d9b45a" stroke-width="2.5"><rect x="31" y="371" width="32" height="20"/><circle cx="47" cy="381" r="5"/><path d="M31 381h11M52 381h11"/></g>
+ </svg>`;
+ const dados=`<b style="font-size:28px;font-weight:400">${L?'Passport of an Explorer':'Passaporte do Explorador'}</b><span>${paises.size} ${L?'countries':'países'}<br>${E.length} ${L?'entries':'relatos'}</span>`;
+ const folhas=[['capa',capa,dados]];
+ // mapa-múndi plano: países visitados acendem (Inglaterra, Escócia e Gales = Reino Unido)
+ const visitados=new Set([...paises.keys()].map(c=>E.find(e=>e.c[0]===c).c[1]).map(n=>/England|Wales|Scotland/.test(n)?'United Kingdom':n==='Brasil'?'Brazil':n));
+ const mundo=topojson.feature(M.lo,M.lo.objects.countries).features.filter(f=>f.properties.name!=='Antarctica');
+ const traco=d3.geoPath(d3.geoEquirectangular().scale(600/(2*Math.PI)).translate([300,170]));
+ const formas=mundo.map(f=>`<path d="${traco(f)}"${visitados.has(f.properties.name)?` data-c="${f.properties.name}"`:''}/>`).join('');
+ const mapa=(x,w,titulo)=>`<b class="pp-t">${titulo}</b><svg class="pp-mapa" viewBox="${x} 20 ${w} 260">${formas}</svg><span></span>`;
+ if(innerWidth>=760){if(!(pags.length%2))pags.push('');pags.push(mapa(0,300,L?'Where I have':'Por onde'));pags.push(mapa(300,300,L?'been':'andei'))}else pags.push(mapa(0,600,L?'Where I have been':'Por onde andei'));
+ if(innerWidth>=760){for(let i=0;i<pags.length;i+=2)folhas.push(['',pags[i],pags[i+1]||''])}else pags.forEach(p=>folhas.push(['',p,'']));
+ let numero=0;
+ const numerar=conteudo=>conteudo?`${conteudo}<span class="pp-page-number">${++numero}</span>`:'';
+ B.innerHTML=folhas.map(([c,a,b])=>`<div class="pp-leaf"><div class="pp-face ${c}">${c==='capa'?a:numerar(a)}</div><div class="pp-face verso">${numerar(b)}</div></div>`).join('');
+ B.querySelectorAll('img').forEach(i=>i.onerror=()=>{i.onerror=null;i.src='https://alsathler.github.io/Retratos/assets/Stamps/countries/web/'+i.dataset.f});
+ [...B.children].forEach((f,i)=>{f.style.zIndex=folhas.length-i;f.onclick=()=>{vez++;ir(i<k?i:i+1,vez)}});
+ k=0;B.classList.remove('aberto')}
+async function carimbar(eu){
+ const F=[...B.children],vis=[];
+ if(innerWidth>=760&&F[k-1])vis.push(F[k-1].lastElementChild);
+ if(F[k])vis.push(F[k].firstElementChild);
+ for(const s of vis.flatMap(p=>[...p.querySelectorAll('.pp-s:not(.ok)')])){
+  if(eu!==vez)return;s.classList.add('ok');
+  const angle=s.style.getPropertyValue('--angle');
+  if(!still)s.firstElementChild.animate([{opacity:0,scale:2.2,rotate:angle},{opacity:1,scale:.9,rotate:angle,offset:.7},{opacity:.85,scale:1,rotate:angle}],{duration:550,easing:'ease-in',fill:'forwards'});
+  else s.firstElementChild.style.rotate=angle;
+  await espera(750)}
+ // acende um país por vez, nas duas metades do mapa
+ for(const c of new Set(vis.flatMap(p=>[...p.querySelectorAll('[data-c]:not(.ok)')].map(x=>x.dataset.c)))){
+  if(eu!==vez)return;B.querySelectorAll(`[data-c="${c}"]`).forEach(x=>x.classList.add('ok'));await espera(600)}}
+async function ir(n,eu){
+ const F=[...B.children];n=Math.max(0,Math.min(F.length,n));if(n===F.length&&F.at(-1).lastElementChild.innerHTML==='')n--;
+ if(n!==k){const i=n>k?k:k-1,f=F[i];k+=n>k?1:-1;f.style.zIndex=100;f.classList.toggle('virada',k>i);B.classList.toggle('aberto',k>0);
+  await espera(900);f.style.zIndex=k>i?i+1:F.length-i}
+ if(eu===vez&&k>0)await carimbar(eu)}
+async function abrir(){
+ antes=document.body.classList.contains('lock');montar();P.classList.add('on');document.body.classList.add('lock');$('ppFechar').focus();
+ const eu=++vez;await espera(700);
+ // folheia sozinho; qualquer clique do visitante assume o controle
+ for(let n=1;n<=B.children.length&&eu===vez;n++){await ir(n,eu);await espera(900)}}
+function fechar(){vez++;P.classList.remove('on');document.body.classList.toggle('lock',antes);botao.focus()}
+botao.onclick=abrir;$('ppFechar').onclick=fechar;
+$('ppAnt').onclick=()=>ir(k-1,++vez);$('ppProx').onclick=()=>ir(k+1,++vez);
+addEventListener('keydown',e=>{if(!P.classList.contains('on'))return;const a={Escape:fechar,ArrowLeft:()=>$('ppAnt').click(),ArrowRight:()=>$('ppProx').click()}[e.key];if(a){e.stopImmediatePropagation();a()}},true)}
+</script>
+<style>
+.mm{position:fixed;inset:0;z-index:30;display:none;place-content:center;justify-items:center;gap:14px;padding:16px;background:#0a1925f7;color:#ece5cb;text-align:center}
+.mm.on{display:grid}
+.mm h2{margin:0;font:400 clamp(28px,5vw,48px)/1 var(--d)}.mm p{margin:0;min-height:1.6em}
+.mm svg{width:min(1100px,94vw);max-height:68vh;height:auto}
+.mm path{fill:#28404a;stroke:#0a1925;stroke-width:.6;transition:fill .6s,filter .6s}
+.mm path.luz{fill:#ffc414;filter:drop-shadow(0 0 6px #ffc414)}
+.mm button{background:#f6f3e6;color:#16263f;border-radius:99px;padding:6px 18px}
+</style>
+<div class="mm" id="mm" role="dialog" aria-modal="true" aria-labelledby="mmT"><h2 id="mmT"></h2><svg id="mmS" viewBox="0 0 960 480" role="img"></svg><p id="mmP" aria-live="polite"></p><button id="mmF"></button></div>
+<script>
+{const P=$('mm'),botao=document.createElement('button');let vez=0,antes=false;
+$('bAtlas').after(botao);
+const nomes=()=>{botao.textContent=L?'Map':'Mapa'};nomes();$('bLang').addEventListener('click',nomes);
+const reino={England:'United Kingdom',Scotland:'United Kingdom',Wales:'United Kingdom','Northern Ireland':'United Kingdom'};
+function abrir(){
+ const pais=topojson.feature(M.lo,M.lo.objects.countries).features.filter(f=>f.properties.name!=='Antarctica');
+ const proj=d3.geoNaturalEarth1().fitSize([960,480],{type:'FeatureCollection',features:pais}),d=d3.geoPath(proj);
+ $('mmS').innerHTML=pais.map(f=>`<path d="${d(f)}" data-n="${f.properties.name}"/>`).join('');
+ $('mmT').textContent=L?'Where I have been':'Por onde já passei';$('mmF').textContent=L?'Close':'Fechar';$('mmP').textContent='';
+ antes=document.body.classList.contains('lock');P.classList.add('on');document.body.classList.add('lock');$('mmF').focus();acender(++vez)}
+async function acender(eu){
+ const visitas=new Map();
+ [...E].sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{const n=reino[e.c[1]]||e.c[1];if(!visitas.has(n))visitas.set(n,new Set());visitas.get(n).add(e.c[L])});
+ let total=0;
+ for(const [n,quais] of visitas){
+  await new Promise(r=>setTimeout(r,still?0:700));if(eu!==vez)return;
+  const alvo=$('mmS').querySelector(`[data-n="${n}"]`);if(!alvo){console.warn('País sem contorno no mapa:',n);continue}
+  alvo.classList.add('luz');alvo.parentNode.appendChild(alvo);total+=quais.size;
+  $('mmP').textContent=[...quais].join(', ')}
+ $('mmP').textContent=total+(L?' countries so far':' países até agora')}
+function fechar(){vez++;P.classList.remove('on');document.body.classList.toggle('lock',antes);botao.focus()}
+botao.onclick=abrir;$('mmF').onclick=fechar;
+addEventListener('keydown',e=>{if(!P.classList.contains('on'))return;if(e.key==='Escape')fechar();if(e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ')e.stopImmediatePropagation()},true)}
+</script>
+
 </body>
 </html>
