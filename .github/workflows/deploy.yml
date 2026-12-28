@@ -39,6 +39,7 @@ jobs:
             - name: Publish explorer journal
               run: |
                   node scripts/build-explorer-journal.mjs
+                  cp wind-rose.png dist/wind-rose.png
                   mkdir -p dist/assets/Stamps/countries/web
                   cp assets/Stamps/countries/web/*.svg dist/assets/Stamps/countries/web/
 
