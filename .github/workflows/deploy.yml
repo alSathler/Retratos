@@ -39,8 +39,8 @@ jobs:
             - name: Publish explorer journal
               run: |
                   node scripts/build-explorer-journal.mjs
-                  mkdir -p dist/countries/web
-                  cp assets/Stamps/countries/web/*.svg dist/countries/web/
+                  mkdir -p dist/assets/Stamps/countries/web
+                  cp assets/Stamps/countries/web/*.svg dist/assets/Stamps/countries/web/
 
             - name: Upload artifact
               uses: actions/upload-pages-artifact@v3
