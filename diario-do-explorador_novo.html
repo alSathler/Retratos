@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Diário do Explorador</title>
 <link rel="icon" type="image/png" href="wind-rose.png">
+<link rel="preload" href="assets/fonts/Quetine.ttf" as="font" type="font/ttf" crossorigin>
 <meta name="claude:search" content="Proof of concept of a travel photo journal styled as an engraved nautical chart on a spinning globe. Visitors drag, spin and zoom the globe with a chronological route, open portrait photo entries with smooth transitions, and switch between Portuguese and English or day and night.">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -495,7 +496,7 @@ setHash('#inicio');addEventListener('hashchange',route);
 .pp-tudo .pp-mapa{width:96%}
 .pp-tudo .pp-t{visibility:hidden;opacity:0;transition:opacity .25s}
 .pp-papel.map-open .pp-tudo .pp-t{visibility:visible;opacity:1}
-.pp-count{font:400 clamp(18px,3vw,30px)/1 Quetine,var(--d);color:#16335c}
+.pp-count{font:400 25px Quetine,var(--d);fill:#16335c}
 .pp-folha>.pp-p1{width:25%;left:25%}.pp-p2{left:100%;transform-origin:left}.pp-p0{left:-100%;transform-origin:right}.pp-p3{left:100%;transform-origin:left}
 .pp-papel.dobrado .pp-p0{transform:translateZ(1px) rotateY(180deg)}
 .pp-papel.dobrado .pp-p3{transform:translateZ(1px) rotateY(-180deg)}
@@ -559,7 +560,7 @@ function montar(){
   });
   const titulo=L?'Where I have been':'Por onde andei';
   const totalPaises=195,contador=String(paises.size).padStart(2,'0')+'/'+totalPaises;
-  const tudo=`<b class="pp-t">${titulo}</b><svg class="pp-mapa" viewBox="0 20 600 260">${formas}</svg><span class="pp-count" aria-label="${paises.size} ${L?'countries visited':'países visitados'} ${L?'out of':'de'} ${totalPaises}">${contador}</span>`;
+  const tudo=`<b class="pp-t">${titulo}</b><svg class="pp-mapa" viewBox="0 20 600 260">${formas}<text class="pp-count" x="300" y="267" text-anchor="middle" aria-label="${paises.size} ${L?'countries visited':'países visitados'} ${L?'out of':'de'} ${totalPaises}">${contador}</text></svg>`;
   const painel=(n,filhos='')=>`<div class="pp-p pp-p${n}"><i><div class="pp-tudo" style="left:${-100*n}%">${tudo}</div></i><u aria-hidden="true"></u>${filhos}</div>`;
   papel=document.createElement('div');papel.className='pp-papel dobrado';
   // ordem das dobras: abas de fora, depois o meio
