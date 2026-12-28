@@ -359,10 +359,10 @@ addEventListener('keydown',e=>{if(!atlas||open>=0)return;if(e.key==='+'||e.key==
 let prevT=performance.now(),tickId=0;
 function wakeTick(){if(!tickId){prevT=performance.now();tickId=requestAnimationFrame(tick)}}
 function tick(n){tickId=0;const dt=Math.min(50,n-prevT);prevT=n;
- if(!ptr.size&&open<0&&!voyaging&&scrollY<H){
+ if(!document.body.classList.contains('passport-open')&&!ptr.size&&open<0&&!voyaging&&scrollY<H){
   if(Math.hypot(...vel)>.25){turn(vel[0],vel[1]);vel=[vel[0]*.94,vel[1]*.94];busy=Math.hypot(...vel)>.25;redraw()}
   else if(spin&&!busy&&n>idleAt&&!document.hidden){cam.lon=((cam.lon+dt*.006*Math.min(1,600/cam.k)+540)%360)-180;busy=true;redraw();busy=false}}
- if(!document.hidden&&open<0&&!voyaging&&scrollY<H&&(spin||Math.hypot(...vel)>.25))wakeTick()}
+ if(!document.body.classList.contains('passport-open')&&!document.hidden&&open<0&&!voyaging&&scrollY<H&&(spin||Math.hypot(...vel)>.25))wakeTick()}
 addEventListener('visibilitychange',wakeTick);addEventListener('scroll',wakeTick,{passive:true});
 // no celular em pé, a área do mapa cresce até o globo caber inteiro abaixo do título
 function size(){stage.style.height='';const w=stage.clientWidth,c=$('cart');if(!atlas&&w<760&&!deitado.matches)stage.style.height=Math.max(stage.offsetHeight,c.offsetTop+c.offsetHeight+30+w-24+56)+'px';
@@ -421,7 +421,8 @@ $('close').onclick=hide;$('vPrev').onclick=()=>step(-1);$('vNext').onclick=()=>s
 $('vMap').onclick=()=>{const i=open;open=-1;$('view').classList.remove('on');setAtlas(true,false);document.body.classList.add('lock');setHash('#atlas');setTimeout(()=>select(i),atlas?250:0)};
 $('ft').onclick=e=>{const f=$('ft'),r=f.getBoundingClientRect();$('vImg').style.transformOrigin=`${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`;f.classList.toggle('z')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){open>=0?hide():setAtlas(false)}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const d=e.key==='ArrowRight'?1:-1;if(open>=0)step(d);else if(atlas){stopVoyage();select(cur+d)}}});
-addEventListener('resize',resize);
+let resizePending=false;
+addEventListener('resize',()=>{if(document.body.classList.contains('passport-open'))resizePending=true;else resize()});
 colors();labels();diary();panel();resize();document.fonts&&document.fonts.ready.then(()=>{for(const k in LARG)delete LARG[k];resize()});
 setSpin(!still);idleAt=performance.now()+1500;wakeTick();setTimeout(()=>routeTo(N-1,10666),300);
 function route(){const h=location.hash.slice(1),i=E.findIndex(e=>'entrada-'+e.id===h);if(i>=0)show(i);else if(h==='atlas'){document.body.classList.add('livre');setAtlas(true,false)}}
@@ -434,7 +435,7 @@ setHash('#inicio');addEventListener('hashchange',route);
 .pp-book{--w:min(340px,82vw,52vh);position:relative;width:var(--w);height:calc(var(--w)*1.42);transition:transform .8s}
 .pp-book.aberto{transform:translateX(50%)}
 @media(max-width:759px){.pp-book{--w:min(340px,46vw,52vh)}.pp .pp-s small{font-size:10px}.pp .pp-t{font-size:16px}.pp .pp-dono{font-size:10px}}
-.pp-leaf{position:absolute;inset:0;transform-origin:left;transform-style:preserve-3d;transform:perspective(1800px) rotateY(0);transition:transform .9s cubic-bezier(.4,0,.2,1);cursor:pointer}
+.pp-leaf{visibility:hidden;position:absolute;inset:0;transform-origin:left;transform-style:preserve-3d;transform:perspective(1800px) rotateY(0);transition:transform .9s cubic-bezier(.4,0,.2,1);cursor:pointer}
 .pp-leaf.virada{transform:perspective(1800px) rotateY(-180deg)}
 .pp-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:4px 14px 14px 4px;background:#f6f3e6 repeating-linear-gradient(115deg,transparent 0 11px,#16263f0a 11px 12px);color:#16263f;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:20px;text-align:center;font-family:var(--d);box-shadow:inset 8px 0 18px -14px #000}
 .pp-face.verso{transform:rotateY(180deg);border-radius:14px 4px 4px 14px;box-shadow:inset -8px 0 18px -14px #000}
@@ -514,6 +515,12 @@ setHash('#inicio');addEventListener('hashchange',route);
 {const P=$('pp'),B=$('ppBook'),botao=document.createElement('button');
 let k=0,vez=0,antes=false,mapaK=0,papel,movendo=false;
 const folhasDe=()=>[...B.querySelectorAll('.pp-leaf')];
+function mostrarFolhas(primeira,ultima){
+ folhasDe().forEach((folha,i)=>{
+  const visivel=i>=primeira&&i<=ultima;
+  folha.style.visibility=visivel?'visible':'hidden';
+ });
+}
 $('bAtlas').after(botao);
 const nomes=()=>{botao.textContent=L?'Passport':'Passaporte';$('ppFechar').textContent=L?'Close':'Fechar'};nomes();$('bLang').addEventListener('click',nomes);
 const espera=ms=>new Promise(r=>setTimeout(r,still?0:ms));
@@ -569,7 +576,7 @@ function montar(){
   B.append(papel);
   B.querySelectorAll('img').forEach(i=>i.onerror=()=>{i.onerror=null;i.src='https://alsathler.github.io/Retratos/assets/Stamps/countries/web/'+i.dataset.f});
  folhasDe().forEach((f,i)=>{f.style.zIndex=folhas.length-i;f.onclick=()=>{vez++;ir(i<k?i:i+1,vez)}});
- k=0;movendo=false;B.classList.remove('aberto')}
+ k=0;movendo=false;B.classList.remove('aberto');mostrarFolhas(0,0)}
 async function carimbar(eu){
  const F=folhasDe(),vis=[];
  if(k===mapaK)vis.push(papel);
@@ -590,6 +597,7 @@ async function ir(n,eu){
   if(n!==k){
    movendo=true;
    const frente=n>k,novo=k+(frente?1:-1),i=frente?k:k-1,f=F[i];
+   mostrarFolhas(Math.min(k,novo)-1,Math.max(k,novo)+1);
    if(k===mapaK){ // dobra e guarda o mapa antes de virar
     p.classList.remove('map-open');p.style.setProperty('--lado',frente?-1:1);p.classList.add('dobrado');await espera(1100)}
    if(novo===mapaK){ // o mapa dobrado já está na folha que vai aparecer
@@ -597,16 +605,17 @@ async function ir(n,eu){
    if(p!==papel)return;
    k=novo;f.style.zIndex=100;f.classList.toggle('virada',k>i);B.classList.toggle('aberto',k>0);
    await espera(900);if(p!==papel)return;f.style.zIndex=k>i?i+1:F.length-i;
+   mostrarFolhas(k-1,k);
    if(k===mapaK){p.classList.remove('dobrado');await espera(1100);if(P.classList.contains('on')&&k===mapaK)p.classList.add('map-open')}else p.style.display='none';
    movendo=false}
   if(eu===vez&&k>0)await carimbar(eu)}
 async function abrir(){
- antes=document.body.classList.contains('lock');montar();P.classList.add('on');document.body.classList.add('lock');$('ppFechar').focus();
+ antes=document.body.classList.contains('lock');montar();P.classList.add('on');document.body.classList.add('lock','passport-open');$('ppFechar').focus();
  const eu=++vez;await espera(700);
  // folheia sozinho; qualquer clique do visitante assume o controle
  // para no mapa; daí em diante o visitante folheia
  for(let n=1;n<=mapaK&&eu===vez;n++){await ir(n,eu);await espera(900)}}
-function fechar(){vez++;P.classList.remove('on');document.body.classList.toggle('lock',antes);botao.focus()}
+function fechar(){vez++;P.classList.remove('on');document.body.classList.remove('passport-open');document.body.classList.toggle('lock',antes);B.replaceChildren();if(resizePending){resizePending=false;resize()}wakeTick();botao.focus()}
 botao.onclick=abrir;$('ppFechar').onclick=fechar;
 $('ppAnt').onclick=()=>ir(k-1,++vez);$('ppProx').onclick=()=>ir(k+1,++vez);
 addEventListener('keydown',e=>{if(!P.classList.contains('on'))return;const a={Escape:fechar,ArrowLeft:()=>$('ppAnt').click(),ArrowRight:()=>$('ppProx').click()}[e.key];if(a){e.stopImmediatePropagation();a()}},true)}
