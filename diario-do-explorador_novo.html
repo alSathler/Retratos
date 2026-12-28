@@ -493,8 +493,8 @@ setHash('#inicio');addEventListener('hashchange',route);
 .pp-p>u{transform:rotateY(180deg);display:grid;place-content:center;font:italic 15px var(--d);color:#16263f;text-align:center}
 .pp-tudo{position:absolute;top:0;width:400%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6%;font-style:normal;color:#16263f}
 .pp-tudo .pp-mapa{width:96%}
-.pp-tudo .pp-t,.pp-tudo .pp-count{visibility:hidden;opacity:0;transition:opacity .25s}
-.pp-papel.map-open .pp-tudo .pp-t,.pp-papel.map-open .pp-tudo .pp-count{visibility:visible;opacity:1}
+.pp-tudo .pp-t{visibility:hidden;opacity:0;transition:opacity .25s}
+.pp-papel.map-open .pp-tudo .pp-t{visibility:visible;opacity:1}
 .pp-count{font:400 clamp(18px,3vw,30px)/1 Quetine,var(--d);color:#16335c}
 .pp-folha>.pp-p1{width:25%;left:25%}.pp-p2{left:100%;transform-origin:left}.pp-p0{left:-100%;transform-origin:right}.pp-p3{left:100%;transform-origin:left}
 .pp-papel.dobrado .pp-p0{transform:translateZ(1px) rotateY(180deg)}
