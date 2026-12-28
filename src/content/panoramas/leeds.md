@@ -3,7 +3,7 @@ title: "Leeds"
 titleEn: "Leeds"
 country: "Inglaterra"
 countryEn: "England"
-date: "2026-12-28"
+date: "2026-05-10"
 latitude: 53.7956
 longitude: -1.5357
 image: ../../../assets/images/leeds.webp
