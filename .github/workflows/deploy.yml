@@ -44,6 +44,7 @@ jobs:
                   cp assets/fonts/Quetine.ttf dist/assets/fonts/Quetine.ttf
                   mkdir -p dist/assets/Stamps/countries/web
                   cp assets/Stamps/countries/web/*.svg dist/assets/Stamps/countries/web/
+                  cp assets/Stamps/countries/Galeria.html dist/assets/Stamps/countries/Galeria.html
 
             - name: Upload artifact
               uses: actions/upload-pages-artifact@v3

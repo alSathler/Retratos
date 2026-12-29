@@ -3,7 +3,18 @@ import path from "node:path";
 import yaml from "js-yaml";
 import sharp from "sharp";
 
-const source = await readFile("diario-do-explorador_novo.html", "utf8");
+let source = await readFile("diario-do-explorador_novo.html", "utf8");
+const stampFiles = (await readdir("assets/Stamps/countries/web"))
+    .filter((name) => /^\d{3}_[^.]+\.svg$/i.test(name))
+    .sort();
+const stampEntries = stampFiles.map((name) => [name.slice(4, -4).toLowerCase(), name]);
+const stamps = Object.fromEntries(stampEntries);
+if (Object.keys(stamps).length !== stampEntries.length) {
+    throw new Error("Existem carimbos com o mesmo nome de destino.");
+}
+const stampPattern = /const countryStamps=\{[^\n]*\};/;
+if (!stampPattern.test(source)) throw new Error("Lista de carimbos não encontrada no diário.");
+source = source.replace(stampPattern, () => `const countryStamps=${JSON.stringify(stamps)};`);
 const start = source.indexOf("const E=") + "const E=".length;
 const end = source.indexOf(", M=", start);
 if (start < "const E=".length || end < 0) throw new Error("Dados do diário não encontrados");
