@@ -13,7 +13,7 @@ full:
   height: 2048
 alt: "O Alcázar dos Reis Cristãos"
 altEn: "The Alcázar of the Christian Kings"
-stamp: "046_Espanha.svg"
+stamp: "061_Espanha.svg"
 noteEn: "In Córdoba, nobody walks in a straight line, because the streets were designed to throw invaders off and are still doing the job on tourists. Google Maps tries to help, recalculates three times and then suggests you accept your new life in the Judería.\n\nThe city was the capital of a caliphate, had one of the largest libraries in the world and produced Seneca, Averroes and Maimonides. A thousand years on, the great intellectual debate is whether you have your flamenquín with Hellmann's or Heinz.\n\nThere's a mosque with a cathedral inside (there's the rub), which settles the row over the name in the most diplomatic way possible: everyone calls it whatever they like and everyone pays the same for a ticket. Inside, there are so many columns that visitors start counting, give up at the two hundredth and come out saying they felt something very spiritual. It was a crick in the neck.\n\nThe Romans built such a good bridge that to this day nobody has found a reason to say cheers and clear off. Crossing it takes about three minutes, or two hours if you're with someone who's just arrived to do the touristy bit with you.\n\nThe Alcázar of the Christian Monarchs has been a royal residence, the headquarters of the Inquisition and a prison. These days it's famous for its gardens.\n\nThere are also some houses that could easily be my mum's: 1001 plant pots hanging all over the place.\n\nAnd then there's Manolete, the skinny, serious bullfighter of few words, who even has a museum dedicated to him and became the city's biggest legend."
 ---
 

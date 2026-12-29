@@ -13,7 +13,7 @@ full:
   height: 2048
 alt: "Estátua do One Direction"
 altEn: "One Direction Statue"
-stamp: "063_Inglaterra.svg"
+stamp: "090_Inglaterra.svg"
 noteEn: "“I am he as you are he as you are me and we are all together.”\n\nVisiting Liverpool was a distant dream I’d held on to for years. When it finally happened, I could hardly believe it. Ironically, it happened on April Fool’s Day.\n\nPenny Lane, Eleanor Rigby, the Cavern Club, all in the same day. And what a day it was.\n\nLiverpool has a wonderfully youthful energy about it, despite the fact that pretty much all the entertainment is confined to Mathew Street. But with the Cavern Club, Sergeant Pepper’s and the Rubber Soul all on the same street, what more could a man ask for? ~~There’s also a Hooters not too far away.~~ I’ve still got the photo I took with an English girl who was walking around with an inflatable version of her fiancé.\n\nThe beach? Oh, forget it. The Brits swear it’s the eighth wonder of the world, but it barely manages to be less dreadful than Marataízes.\n\nOn the other side of the city lies Strawberry Field. Yes, you read that right. There’s a lovely garden to wander around and an audio museum that I’d give a solid 3 out of 10. The fucking brilliant thing about it, though, is that the very piano John Lennon used to write and record Imagine is preserved there behind glass.\n\nI left with the feeling of having fulfilled a long-held dream. When you’ve spent years imagining those streets, simply walking down them makes the whole trip worthwhile. And if anyone thinks it was all an April Fool’s joke, I’ve got the photos to prove it."
 ---
 
